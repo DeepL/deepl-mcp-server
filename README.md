@@ -77,7 +77,7 @@ To run a local checkout instead of the published package, use `node` as the comm
 | `list-glossaries`                 | Lists every glossary in the account with its id, name, dictionaries, and creation time.                | none                                                                                                                                                              |
 | `get-glossary-info`               | Returns the same metadata as `list-glossaries` for a single glossary.                                  | `glossaryId`                                                                                                                                                      |
 | `get-glossary-dictionary-entries` | Returns the term entries of one glossary dictionary, meaning one language pair in one direction.       | `glossaryId`, `sourceLangCode`, `targetLangCode`                                                                                                                  |
-| `list-style-rules`                | Lists the style rules in the account with their id, name, language, and timestamps.                    | `page?`, `pageSize?`, `detailed?`                                                                                                                                 |
+| `list-style-rules`                | Lists one page of style rules with their id, name, language, and timestamps.                           | `page?`, `pageSize?`, `detailed?`                                                                                                                                 |
 | `get-style-rule`                  | Returns one style rule in full, including its configured rules and custom instructions.                | `styleId`                                                                                                                                                         |
 | `get-custom-instruction`          | Returns a single custom instruction belonging to a style rule.                                         | `styleId`, `instructionId`                                                                                                                                        |
 
@@ -89,6 +89,7 @@ Notes:
 - Translating with a glossary requires an explicit `sourceLangCode`.
 - `formality` accepts `less`, `more`, `default`, `prefer_less`, and `prefer_more`. The `prefer_*` values fall back to the default when the target language has no formality support.
 - `translate-document` reads and writes files on the machine running the server. Without `outputFile`, the output path is derived from the input by appending the target language code, for example `report_de.pdf`. With `outputFormat`, the derived path uses that extension instead.
+- For `list-style-rules`, `page` is zero-based and `pageSize` accepts integers from 1 to 10. To retrieve more rules, request the next page.
 - Style rules and custom instructions are read-only here. Create and edit them in your DeepL account.
 
 ## License
