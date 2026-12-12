@@ -81,7 +81,7 @@ export function registerTools(server, handlers) {
         .enum(["0", "1", "nonewlines"])
         .optional()
         .describe(
-          "Sentence splitting: '0' disables, '1' (default) splits on punctuation and newlines, 'nonewlines' preserves line breaks",
+          "Sentence splitting: '0' disables, '1' (default) splits on punctuation and newlines, 'nonewlines' splits on punctuation but not on newlines",
         ),
       customInstructions: z
         .array(z.string())
