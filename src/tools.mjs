@@ -10,6 +10,8 @@ const glossaryLanguageCodeDescription =
   "language code, in standard ISO-639-1 format without a regional variant (e.g. 'en', 'de', 'fr')";
 const glossaryEntriesGuidance =
   "This does not fetch any glossary entries. Use the get-glossary-dictionary-entries tool to fetch entries.";
+const glossaryEntriesInputDescription =
+  "Glossary entries, either as an object mapping each source term to its target term (e.g. {'Hello': 'Hallo'}) for a handful of terms, or as a TSV string with one 'source<TAB>target' pair per line for bulk imports.";
 const styleRuleDescription =
   "Style rule ID to apply. Use the list-style-rules tool to discover available style rules.";
 
@@ -180,6 +182,43 @@ export function registerTools(server, handlers) {
       targetLangCode: z.string().describe(`target ${glossaryLanguageCodeDescription}`),
     },
     handlers.getGlossaryDictionaryEntries,
+  );
+
+  server.tool(
+    "create-glossary",
+    "Create a new glossary with a single source-target language pair and a set of term entries, to ensure consistent terminology translation. Returns the new glossary's id, which can be passed as glossaryId to translate-text, translate-document, and the other glossary tools.",
+    {
+      name: z.string().describe("User-defined name for the glossary"),
+      sourceLangCode: z.string().describe(`source ${glossaryLanguageCodeDescription}`),
+      targetLangCode: z.string().describe(`target ${glossaryLanguageCodeDescription}`),
+      entries: z
+        .union([z.record(z.string(), z.string()), z.string()])
+        .describe(glossaryEntriesInputDescription),
+    },
+    handlers.createGlossary,
+  );
+
+  server.tool(
+    "update-glossary-dictionary",
+    "Add or update entries in a glossary's dictionary for a given language pair. New entries are merged into the existing dictionary (creating it if it doesn't already exist in the glossary); entries with a source term that already exists are overwritten.",
+    {
+      glossaryId: z.string().describe("The unique identifier of the glossary to update"),
+      sourceLangCode: z.string().describe(`source ${glossaryLanguageCodeDescription}`),
+      targetLangCode: z.string().describe(`target ${glossaryLanguageCodeDescription}`),
+      entries: z
+        .union([z.record(z.string(), z.string()), z.string()])
+        .describe(glossaryEntriesInputDescription),
+    },
+    handlers.updateGlossaryDictionary,
+  );
+
+  server.tool(
+    "delete-glossary",
+    "Permanently delete a glossary by id. This cannot be undone.",
+    {
+      glossaryId: z.string().describe("The unique identifier of the glossary to delete"),
+    },
+    handlers.deleteGlossary,
   );
 
   server.tool(
