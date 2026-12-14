@@ -4,16 +4,15 @@
     "config:recommended",
     ":pinAllExceptPeerDependencies",
     "helpers:pinGitHubActionDigests",
+    "local>deepl-org/deepl/renovate/shared-renovate-config:auto-merge-non-major-updates.json5",
   ],
   timezone: "Europe/Berlin",
   semanticCommits: "enabled",
   labels: ["renovatebot"],
   minimumReleaseAge: "3 days",
-  // GitLab gives Renovate no vulnerability data, so OSV is the source of security updates
-  osvVulnerabilityAlerts: true,
   lockFileMaintenance: {
     enabled: true,
-    schedule: ["before 1am on monday"],
+    schedule: ["before 6am on monday"],
   },
   packageRules: [
     {
@@ -32,6 +31,11 @@
       addLabels: ["automerge"],
       automerge: true,
       autoApprove: true,
+    },
+    {
+      description: "Lock file maintenance has no release timestamp, so a minimum release age keeps it pending forever",
+      matchUpdateTypes: ["lockFileMaintenance"],
+      minimumReleaseAge: null,
     },
   ],
 }
