@@ -8,7 +8,7 @@
 >
 > Working in a terminal or with a coding agent? [Try the DeepL CLI](https://github.com/DeepL/deepl-cli). It covers translation, documents, glossaries and i18n file sync with your API key.
 
-A Model Context Protocol (MCP) server that exposes DeepL text translation, document translation, rephrasing, and glossary and style rule lookups as MCP tools.
+A Model Context Protocol (MCP) server that exposes DeepL text translation, document translation, rephrasing, glossary management, and style rule lookups as MCP tools.
 
 ## Usage
 
@@ -77,6 +77,12 @@ To run a local checkout instead of the published package, use `node` as the comm
 | `list-glossaries`                 | Lists every glossary in the account with its id, name, dictionaries, and creation time.                | none                                                                                                                                                              |
 | `get-glossary-info`               | Returns the same metadata as `list-glossaries` for a single glossary.                                  | `glossaryId`                                                                                                                                                      |
 | `get-glossary-dictionary-entries` | Returns the term entries of one glossary dictionary, meaning one language pair in one direction.       | `glossaryId`, `sourceLangCode`, `targetLangCode`                                                                                                                  |
+| `create-glossary`                 | Creates a glossary with the entries of one language pair and returns its id.                           | `name`, `sourceLangCode`, `targetLangCode`, `entries`, `entriesFormat?`                                                                                           |
+| `rename-glossary`                 | Renames a glossary without touching its entries.                                                       | `glossaryId`, `name`                                                                                                                                              |
+| `update-glossary-entries`         | Merges entries into one dictionary, adding new source terms and overwriting existing ones.             | `glossaryId`, `sourceLangCode`, `targetLangCode`, `entries`, `entriesFormat?`                                                                                     |
+| `replace-glossary-dictionary`     | Replaces all entries of one dictionary, deleting any entry not sent.                                   | `glossaryId`, `sourceLangCode`, `targetLangCode`, `entries`, `entriesFormat?`                                                                                     |
+| `delete-glossary-dictionary`      | Deletes one dictionary from a glossary.                                                                | `glossaryId`, `sourceLangCode`, `targetLangCode`                                                                                                                  |
+| `delete-glossary`                 | Deletes a glossary with all its dictionaries.                                                          | `glossaryId`                                                                                                                                                      |
 | `list-style-rules`                | Lists the style rules in the account with their id, name, language, and timestamps.                    | `page?`, `pageSize?`, `detailed?`                                                                                                                                 |
 | `get-style-rule`                  | Returns one style rule in full, including its configured rules and custom instructions.                | `styleId`                                                                                                                                                         |
 | `get-custom-instruction`          | Returns a single custom instruction belonging to a style rule.                                         | `styleId`, `instructionId`                                                                                                                                        |
@@ -85,7 +91,8 @@ Notes:
 
 - `text` takes either a single string or an array of strings. Each entry is translated or rephrased independently.
 - Language codes are ISO 639-1, optionally with a region (`en-US`). Omitting `sourceLangCode` triggers automatic detection. A target code whose language requires a region gets a default applied: `en` becomes `en-US`, `pt` becomes `pt-BR`, `zh` becomes `zh-Hans`.
-- Glossary dictionaries are keyed by non-regional codes, so `get-glossary-dictionary-entries` drops any region you pass.
+- Glossary dictionaries are keyed by non-regional codes, so the glossary tools drop any region you pass.
+- Glossary `entries` are TSV by default: one entry per line, source and target term separated by a tab. Set `entriesFormat` to `csv` to send CSV instead.
 - Translating with a glossary requires an explicit `sourceLangCode`.
 - `formality` accepts `less`, `more`, `default`, `prefer_less`, and `prefer_more`. The `prefer_*` values fall back to the default when the target language has no formality support.
 - `translate-document` reads and writes files on the machine running the server. Without `outputFile`, the output path is derived from the input by appending the target language code, for example `report_de.pdf`. With `outputFormat`, the derived path uses that extension instead.

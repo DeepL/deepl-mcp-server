@@ -1,3 +1,4 @@
+import { GlossaryEntries } from "deepl-node";
 import { LanguageCache } from "./languages.mjs";
 import { mcpContentifyText, standardizeLangCase } from "./content.mjs";
 import { writingStyles, writingTones } from "./writing.mjs";
@@ -163,18 +164,7 @@ export function createHandlers(deeplClient) {
         return mcpContentifyText("No glossaries found");
       }
 
-      const results = glossaries.map((glossary) =>
-        JSON.stringify(
-          {
-            id: glossary.glossaryId,
-            name: glossary.name,
-            dictionaries: glossary.dictionaries,
-            creationTime: glossary.creationTime,
-          },
-          null,
-          2,
-        ),
-      );
+      const results = glossaries.map((glossary) => JSON.stringify(glossaryInfo(glossary), null, 2));
 
       return mcpContentifyText(results);
     } catch (error) {
@@ -185,15 +175,7 @@ export function createHandlers(deeplClient) {
   async function getGlossary({ glossaryId }) {
     try {
       const glossary = await deeplClient.getMultilingualGlossary(glossaryId);
-
-      const result = {
-        id: glossary.glossaryId,
-        name: glossary.name,
-        dictionaries: glossary.dictionaries,
-        creationTime: glossary.creationTime,
-      };
-
-      return mcpContentifyText(JSON.stringify(result, null, 2));
+      return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
     } catch (error) {
       throw new Error(`Failed to get glossary: ${error.message}`, { cause: error });
     }
@@ -207,8 +189,8 @@ export function createHandlers(deeplClient) {
         );
       }
 
-      const dictionarySourceLang = sourceLangCode.split("-")[0].toLowerCase();
-      const dictionaryTargetLang = targetLangCode.split("-")[0].toLowerCase();
+      const dictionarySourceLang = dictionaryLang(sourceLangCode);
+      const dictionaryTargetLang = dictionaryLang(targetLangCode);
 
       const entriesResult = await deeplClient.getMultilingualGlossaryDictionaryEntries(
         glossaryId,
@@ -228,6 +210,113 @@ export function createHandlers(deeplClient) {
       throw new Error(`Failed to get glossary dictionary entries: ${error.message}`, {
         cause: error,
       });
+    }
+  }
+
+  async function createGlossary({
+    name,
+    sourceLangCode,
+    targetLangCode,
+    entries,
+    entriesFormat = "tsv",
+  }) {
+    try {
+      const source = dictionaryLang(sourceLangCode);
+      const target = dictionaryLang(targetLangCode);
+      const glossary =
+        entriesFormat === "csv"
+          ? await deeplClient.createMultilingualGlossaryFromCsv(name, source, target, entries)
+          : await deeplClient.createMultilingualGlossary(name, [
+              dictionaryEntries(source, target, entries),
+            ]);
+      return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
+    } catch (error) {
+      throw new Error(`Failed to create glossary: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function renameGlossary({ glossaryId, name }) {
+    try {
+      const glossary = await deeplClient.updateMultilingualGlossaryName(glossaryId, name);
+      return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
+    } catch (error) {
+      throw new Error(`Failed to rename glossary: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function updateGlossaryEntries({
+    glossaryId,
+    sourceLangCode,
+    targetLangCode,
+    entries,
+    entriesFormat = "tsv",
+  }) {
+    try {
+      const source = dictionaryLang(sourceLangCode);
+      const target = dictionaryLang(targetLangCode);
+      const glossary =
+        entriesFormat === "csv"
+          ? await deeplClient.updateMultilingualGlossaryDictionaryFromCsv(
+              glossaryId,
+              source,
+              target,
+              entries,
+            )
+          : await deeplClient.updateMultilingualGlossaryDictionary(
+              glossaryId,
+              dictionaryEntries(source, target, entries),
+            );
+      return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
+    } catch (error) {
+      throw new Error(`Failed to update glossary entries: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function replaceGlossaryDictionary({
+    glossaryId,
+    sourceLangCode,
+    targetLangCode,
+    entries,
+    entriesFormat = "tsv",
+  }) {
+    try {
+      const source = dictionaryLang(sourceLangCode);
+      const target = dictionaryLang(targetLangCode);
+      const dictionary =
+        entriesFormat === "csv"
+          ? await deeplClient.replaceMultilingualGlossaryDictionaryFromCsv(
+              glossaryId,
+              source,
+              target,
+              entries,
+            )
+          : await deeplClient.replaceMultilingualGlossaryDictionary(
+              glossaryId,
+              dictionaryEntries(source, target, entries),
+            );
+      return mcpContentifyText(JSON.stringify(dictionary, null, 2));
+    } catch (error) {
+      throw new Error(`Failed to replace glossary dictionary: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function deleteGlossaryDictionary({ glossaryId, sourceLangCode, targetLangCode }) {
+    try {
+      const source = dictionaryLang(sourceLangCode);
+      const target = dictionaryLang(targetLangCode);
+      await deeplClient.deleteMultilingualGlossaryDictionary(glossaryId, source, target);
+      return mcpContentifyText(`Deleted the ${source} → ${target} dictionary of ${glossaryId}`);
+    } catch (error) {
+      throw new Error(`Failed to delete glossary dictionary: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function deleteGlossary({ glossaryId }) {
+    try {
+      await deeplClient.deleteMultilingualGlossary(glossaryId);
+      return mcpContentifyText(`Deleted glossary ${glossaryId}`);
+    } catch (error) {
+      throw new Error(`Failed to delete glossary: ${error.message}`, { cause: error });
     }
   }
 
@@ -274,8 +363,47 @@ export function createHandlers(deeplClient) {
     listGlossaries,
     getGlossary,
     getGlossaryDictionaryEntries,
+    createGlossary,
+    renameGlossary,
+    updateGlossaryEntries,
+    replaceGlossaryDictionary,
+    deleteGlossaryDictionary,
+    deleteGlossary,
     listStyleRules,
     getStyleRule,
     getCustomInstruction,
+  };
+}
+
+/** @param {string} code */
+function dictionaryLang(code) {
+  return code.split("-")[0].toLowerCase();
+}
+
+/**
+ * @param {string} sourceLangCode
+ * @param {string} targetLangCode
+ * @param {string} tsv
+ */
+function dictionaryEntries(sourceLangCode, targetLangCode, tsv) {
+  let entries;
+  try {
+    entries = new GlossaryEntries({ tsv });
+  } catch {
+    // deepl-node quotes the offending entry, which is customer content
+    throw new Error(
+      "Invalid TSV entries: each line needs one source term, a tab, and one target term, and source terms must be unique",
+    );
+  }
+  return { sourceLangCode, targetLangCode, entries };
+}
+
+/** @param {import('deepl-node').MultilingualGlossaryInfo} glossary */
+function glossaryInfo(glossary) {
+  return {
+    id: glossary.glossaryId,
+    name: glossary.name,
+    dictionaries: glossary.dictionaries,
+    creationTime: glossary.creationTime,
   };
 }

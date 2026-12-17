@@ -15,6 +15,12 @@ const toolNames = [
   "list-glossaries",
   "get-glossary-info",
   "get-glossary-dictionary-entries",
+  "create-glossary",
+  "rename-glossary",
+  "update-glossary-entries",
+  "replace-glossary-dictionary",
+  "delete-glossary-dictionary",
+  "delete-glossary",
   "list-style-rules",
   "get-style-rule",
   "get-custom-instruction",
@@ -44,6 +50,12 @@ async function createConnectedServer(overrides = {}) {
       "listGlossaries",
       "getGlossary",
       "getGlossaryDictionaryEntries",
+      "createGlossary",
+      "renameGlossary",
+      "updateGlossaryEntries",
+      "replaceGlossaryDictionary",
+      "deleteGlossaryDictionary",
+      "deleteGlossary",
       "listStyleRules",
       "getStyleRule",
       "getCustomInstruction",
@@ -84,6 +96,41 @@ describe("registerTools", () => {
       "prefer_more",
     ]);
     expect(translateText.inputSchema.properties.preserveFormatting.type).toBe("boolean");
+  });
+
+  it("marks only the glossary writes that can lose entries as destructive", async () => {
+    const { client } = await createConnectedServer();
+
+    const { tools } = await client.listTools();
+    const destructive = tools
+      .filter(({ annotations }) => annotations?.destructiveHint)
+      .map(({ name }) => name);
+
+    expect(destructive).toEqual([
+      "update-glossary-entries",
+      "replace-glossary-dictionary",
+      "delete-glossary-dictionary",
+      "delete-glossary",
+    ]);
+  });
+
+  it("rejects an unknown glossary entries format", async () => {
+    const createGlossary = vi.fn();
+    const { client } = await createConnectedServer({ createGlossary });
+
+    const result = await client.callTool({
+      name: "create-glossary",
+      arguments: {
+        name: "Terms",
+        sourceLangCode: "en",
+        targetLangCode: "de",
+        entries: "cloud\tCloud",
+        entriesFormat: "json",
+      },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(createGlossary).not.toHaveBeenCalled();
   });
 
   it("validates input and invokes the wired handler", async () => {

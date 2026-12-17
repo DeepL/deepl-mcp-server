@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { createHandlers } from "../src/handlers.mjs";
 
+const glossaryInfo = {
+  glossaryId: "glossary-1",
+  name: "Terms",
+  dictionaries: [{ sourceLangCode: "en", targetLangCode: "de", entryCount: 2 }],
+  creationTime: new Date("2026-01-02T03:04:05Z"),
+};
+
+const dictionaryInfo = { sourceLangCode: "en", targetLangCode: "de", entryCount: 2 };
+
+const dictionaryArgs = { glossaryId: "glossary-1", sourceLangCode: "en", targetLangCode: "de" };
+
 function createClient() {
   return {
     getSourceLanguages: vi.fn(async () => [
@@ -24,6 +35,15 @@ function createClient() {
     getMultilingualGlossaryDictionaryEntries: vi.fn(async () => ({
       entries: { entries: () => ({ hello: "hallo" }) },
     })),
+    createMultilingualGlossary: vi.fn(async () => glossaryInfo),
+    createMultilingualGlossaryFromCsv: vi.fn(async () => glossaryInfo),
+    updateMultilingualGlossaryName: vi.fn(async () => glossaryInfo),
+    updateMultilingualGlossaryDictionary: vi.fn(async () => glossaryInfo),
+    updateMultilingualGlossaryDictionaryFromCsv: vi.fn(async () => glossaryInfo),
+    replaceMultilingualGlossaryDictionary: vi.fn(async () => dictionaryInfo),
+    replaceMultilingualGlossaryDictionaryFromCsv: vi.fn(async () => dictionaryInfo),
+    deleteMultilingualGlossaryDictionary: vi.fn(async () => undefined),
+    deleteMultilingualGlossary: vi.fn(async () => undefined),
     getAllStyleRules: vi.fn(async () => []),
     getStyleRule: vi.fn(async () => ({ styleId: "style-1", name: "House style" })),
     getStyleRuleCustomInstruction: vi.fn(async () => ({
@@ -291,6 +311,109 @@ describe("glossary handlers", () => {
   });
 });
 
+describe("glossary write handlers", () => {
+  const tsv = "cloud\tCloud\nkey\tSchlüssel";
+
+  it("creates a glossary from TSV with a normalized language pair", async () => {
+    const client = createClient();
+
+    const result = await createHandlers(client).createGlossary({
+      name: "Terms",
+      sourceLangCode: "EN-US",
+      targetLangCode: "DE",
+      entries: tsv,
+    });
+
+    const [name, [dictionary]] = client.createMultilingualGlossary.mock.calls[0];
+    expect(name).toBe("Terms");
+    expect(dictionary).toMatchObject({ sourceLangCode: "en", targetLangCode: "de" });
+    expect(dictionary.entries.entries()).toEqual({ cloud: "Cloud", key: "Schlüssel" });
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ id: "glossary-1", name: "Terms" });
+  });
+
+  it("sends CSV entries through as they are", async () => {
+    const client = createClient();
+    const handlers = createHandlers(client);
+    const csv = '"cloud","Cloud"';
+    const args = { ...dictionaryArgs, entries: csv, entriesFormat: "csv" };
+
+    await handlers.createGlossary({ ...args, name: "Terms" });
+    await handlers.updateGlossaryEntries(args);
+    await handlers.replaceGlossaryDictionary(args);
+
+    expect(client.createMultilingualGlossaryFromCsv).toHaveBeenCalledWith("Terms", "en", "de", csv);
+    expect(client.updateMultilingualGlossaryDictionaryFromCsv).toHaveBeenCalledWith(
+      "glossary-1",
+      "en",
+      "de",
+      csv,
+    );
+    expect(client.replaceMultilingualGlossaryDictionaryFromCsv).toHaveBeenCalledWith(
+      "glossary-1",
+      "en",
+      "de",
+      csv,
+    );
+  });
+
+  it("merges or replaces a dictionary with TSV entries", async () => {
+    const client = createClient();
+    const handlers = createHandlers(client);
+    const args = { ...dictionaryArgs, targetLangCode: "de-DE", entries: tsv };
+
+    await handlers.updateGlossaryEntries(args);
+    const replaced = await handlers.replaceGlossaryDictionary(args);
+
+    for (const method of [
+      client.updateMultilingualGlossaryDictionary,
+      client.replaceMultilingualGlossaryDictionary,
+    ]) {
+      const [glossaryId, dictionary] = method.mock.calls[0];
+      expect(glossaryId).toBe("glossary-1");
+      expect(dictionary).toMatchObject({ sourceLangCode: "en", targetLangCode: "de" });
+      expect(dictionary.entries.entries()).toEqual({ cloud: "Cloud", key: "Schlüssel" });
+    }
+    expect(JSON.parse(replaced.content[0].text)).toEqual(dictionaryInfo);
+  });
+
+  it("reports malformed TSV without calling the API", async () => {
+    const client = createClient();
+
+    await expect(
+      createHandlers(client).createGlossary({
+        name: "Terms",
+        sourceLangCode: "en",
+        targetLangCode: "de",
+        entries: "cloud Cloud",
+      }),
+    ).rejects.toThrow(/^Failed to create glossary: Invalid TSV entries(?!.*cloud)/);
+    expect(client.createMultilingualGlossary).not.toHaveBeenCalled();
+  });
+
+  it("renames and deletes glossaries and dictionaries", async () => {
+    const client = createClient();
+    const handlers = createHandlers(client);
+
+    await handlers.renameGlossary({ glossaryId: "glossary-1", name: "Renamed" });
+    const dictionary = await handlers.deleteGlossaryDictionary({
+      glossaryId: "glossary-1",
+      sourceLangCode: "EN",
+      targetLangCode: "DE",
+    });
+    const glossary = await handlers.deleteGlossary({ glossaryId: "glossary-1" });
+
+    expect(client.updateMultilingualGlossaryName).toHaveBeenCalledWith("glossary-1", "Renamed");
+    expect(client.deleteMultilingualGlossaryDictionary).toHaveBeenCalledWith(
+      "glossary-1",
+      "en",
+      "de",
+    );
+    expect(client.deleteMultilingualGlossary).toHaveBeenCalledWith("glossary-1");
+    expect(dictionary.content[0].text).toBe("Deleted the en → de dictionary of glossary-1");
+    expect(glossary.content[0].text).toBe("Deleted glossary glossary-1");
+  });
+});
+
 describe("style rule handlers", () => {
   it("reports an empty style-rule list", async () => {
     const result = await createHandlers(createClient()).listStyleRules({
@@ -344,6 +467,23 @@ describe("handler errors", () => {
     ["translateDocument", "translateDocument", "Document translation failed"],
     ["listGlossaries", "listMultilingualGlossaries", "Failed to list glossaries"],
     ["getGlossary", "getMultilingualGlossary", "Failed to get glossary"],
+    ["renameGlossary", "updateMultilingualGlossaryName", "Failed to rename glossary"],
+    [
+      "updateGlossaryEntries",
+      "updateMultilingualGlossaryDictionary",
+      "Failed to update glossary entries",
+    ],
+    [
+      "replaceGlossaryDictionary",
+      "replaceMultilingualGlossaryDictionary",
+      "Failed to replace glossary dictionary",
+    ],
+    [
+      "deleteGlossaryDictionary",
+      "deleteMultilingualGlossaryDictionary",
+      "Failed to delete glossary dictionary",
+    ],
+    ["deleteGlossary", "deleteMultilingualGlossary", "Failed to delete glossary"],
     ["listStyleRules", "getAllStyleRules", "Failed to list style rules"],
     ["getStyleRule", "getStyleRule", "Failed to get style rule"],
     ["getCustomInstruction", "getStyleRuleCustomInstruction", "Failed to get custom instruction"],
@@ -359,6 +499,11 @@ describe("handler errors", () => {
       translateDocument: { inputFile: "report.docx", targetLangCode: "de" },
       listGlossaries: undefined,
       getGlossary: { glossaryId: "glossary-1" },
+      renameGlossary: { glossaryId: "glossary-1", name: "Renamed" },
+      updateGlossaryEntries: { ...dictionaryArgs, entries: "cloud\tCloud" },
+      replaceGlossaryDictionary: { ...dictionaryArgs, entries: "cloud\tCloud" },
+      deleteGlossaryDictionary: dictionaryArgs,
+      deleteGlossary: { glossaryId: "glossary-1" },
       listStyleRules: {},
       getStyleRule: { styleId: "style-1" },
       getCustomInstruction: { styleId: "style-1", instructionId: "instruction-1" },

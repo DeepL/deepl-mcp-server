@@ -13,6 +13,24 @@ const glossaryEntriesGuidance =
 const styleRuleDescription =
   "Style rule ID to apply. Use the list-style-rules tool to discover available style rules.";
 
+const glossaryId = z.string().describe("The unique identifier of the glossary");
+const dictionaryLangs = {
+  sourceLangCode: z.string().describe(`source ${glossaryLanguageCodeDescription}`),
+  targetLangCode: z.string().describe(`target ${glossaryLanguageCodeDescription}`),
+};
+const glossaryEntries = {
+  entries: z
+    .string()
+    .min(1)
+    .describe(
+      "The entries, in the format named by entriesFormat. For 'tsv' that is one entry per line, source term and target term separated by a literal tab character, e.g. \"cloud\\tCloud\\nkey\\tSchlüssel\". Every source term must be unique.",
+    ),
+  entriesFormat: z
+    .enum(["tsv", "csv"])
+    .optional()
+    .describe("Format of entries: 'tsv' (default, tab-separated, one entry per line) or 'csv'"),
+};
+
 const formalityTypes = /** @type {const} */ ([
   "less",
   "more",
@@ -166,7 +184,7 @@ export function registerTools(server, handlers) {
     "Given an id, get metadata about the glossary with that id - its name, available dictionaries, and creation time. " +
       glossaryEntriesGuidance,
     {
-      glossaryId: z.string().describe("The unique identifier of the glossary"),
+      glossaryId,
     },
     handlers.getGlossary,
   );
@@ -175,11 +193,75 @@ export function registerTools(server, handlers) {
     "get-glossary-dictionary-entries",
     "Retrieve all the entries from a given glossary dictionary. (A glossary consists one of one or more dictionaries, each of which contains entries for a specific language pair, in one direction. For example, one dictionary could contain entries for translations from German to English, and another dictionary could contain entries for translations from English to German.) To retrieve all entries for a glossary with multiple dictionaries, use the get-glossary-info or list-glossaries tool to find out what dictionaries it contains, then use this tool for each dictionary.",
     {
-      glossaryId: z.string().describe("The unique identifier of the glossary"),
-      sourceLangCode: z.string().describe(`source ${glossaryLanguageCodeDescription}`),
-      targetLangCode: z.string().describe(`target ${glossaryLanguageCodeDescription}`),
+      glossaryId,
+      ...dictionaryLangs,
     },
     handlers.getGlossaryDictionaryEntries,
+  );
+
+  server.tool(
+    "create-glossary",
+    "Create a glossary holding the entries of one language pair. Pass the returned id as glossaryId to translate-text or translate-document to apply it (the translation's language pair must match the dictionary's). Add further language pairs to the same glossary with update-glossary-entries.",
+    {
+      name: z.string().min(1).describe("Display name for the glossary"),
+      ...dictionaryLangs,
+      ...glossaryEntries,
+    },
+    { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    handlers.createGlossary,
+  );
+
+  server.tool(
+    "rename-glossary",
+    "Rename a glossary. Its entries are untouched. Use list-glossaries to find the glossary id.",
+    {
+      glossaryId,
+      name: z.string().min(1).describe("New display name for the glossary"),
+    },
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handlers.renameGlossary,
+  );
+
+  server.tool(
+    "update-glossary-entries",
+    "Add or change entries in the dictionary of one language pair. The entries you send are merged: a new source term is added, a source term already in the dictionary gets the target term you send, and every other entry is left alone. If the glossary has no dictionary for the language pair yet, one is created. Use replace-glossary-dictionary to remove entries instead.",
+    {
+      glossaryId,
+      ...dictionaryLangs,
+      ...glossaryEntries,
+    },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    handlers.updateGlossaryEntries,
+  );
+
+  server.tool(
+    "replace-glossary-dictionary",
+    "Replace every entry in the dictionary of one language pair with the entries you send: anything you leave out is deleted. Read the current entries with get-glossary-dictionary-entries first, or use update-glossary-entries to add and change entries without dropping the rest. If the glossary has no dictionary for the language pair yet, one is created.",
+    {
+      glossaryId,
+      ...dictionaryLangs,
+      ...glossaryEntries,
+    },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    handlers.replaceGlossaryDictionary,
+  );
+
+  server.tool(
+    "delete-glossary-dictionary",
+    "Permanently delete the dictionary of one language pair, with all its entries, from a glossary. The other dictionaries of the glossary remain. Use get-glossary-info to see which language pairs it has.",
+    { glossaryId, ...dictionaryLangs },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    handlers.deleteGlossaryDictionary,
+  );
+
+  server.tool(
+    "delete-glossary",
+    "Permanently delete a glossary and all of its dictionaries. Translations that name it will fail afterwards. Use list-glossaries to find the glossary id.",
+    {
+      glossaryId,
+    },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    handlers.deleteGlossary,
   );
 
   server.tool(
