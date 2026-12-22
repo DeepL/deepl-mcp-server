@@ -14,6 +14,9 @@ requests `automerge`, and a bot approves and merges them. Major updates change
 the SDK, the DeepL client or the toolchain under the server, so they always wait
 for a human. Do not auto-approve dependency update merge requests.
 
+CI is enforced by the shared check rule `required-ci-jobs-passed` and by merge
+checks.
+
 ## Rule: Documentation-only changes
 
 **When:** Every changed file in the merge request is a Markdown file (`.md`),
@@ -32,23 +35,10 @@ dependency manifests.
 **Action:** Approve the merge request automatically and add the label
 `auto-approved`.
 
-## Rule: Re-approve after rebase
-
-**When:** The merge request was previously approved by at least one human
-reviewer, and the approval was reset solely because the author rebased or
-force-pushed. The substantive diff relative to the target branch is identical
-to the version that received the original approval, and no new commits with new
-logic or content were added since that approval.
-
-**Action:** Approve the merge request automatically and add the label
-`auto-approved`.
-
 ## Rule: Safe, backwards-compatible change
 
 **When:** All of the following hold for the merge request:
 
-- **CI is green.** The pipeline for the latest commit has completed
-  successfully, with no failing, running, or pending required jobs.
 - **Tests cover the change if needed.** New or changed server behavior has a
   matching case under `test/`. Changes that genuinely need no tests, such as
   comments or log text, may omit them.
