@@ -9,6 +9,8 @@
   semanticCommits: "enabled",
   labels: ["renovatebot"],
   minimumReleaseAge: "3 days",
+  // GitLab gives Renovate no vulnerability data, so OSV is the source of security updates
+  osvVulnerabilityAlerts: true,
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 1am on monday"],
