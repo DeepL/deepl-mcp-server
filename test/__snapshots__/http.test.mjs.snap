@@ -1,0 +1,255 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every tool through the real deepl-node client > create-glossary from csv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "dictionaries": [
+          {
+            "entries": "cloud,Wolke
+key,Schlüssel",
+            "entries_format": "csv",
+            "source_lang": "en",
+            "target_lang": "de",
+          },
+        ],
+        "name": "Terms",
+      },
+      "method": "POST",
+      "path": "/v3/glossaries",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "id": "glossary-1",
+  "name": "Terms",
+  "dictionaries": [
+    {
+      "sourceLangCode": "en",
+      "targetLangCode": "de",
+      "entryCount": 2
+    }
+  ],
+  "creationTime": "2026-01-02T03:04:05.000Z"
+}",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > create-glossary from tsv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "dictionaries": [
+          {
+            "entries": "cloud	Wolke
+key	Schlüssel",
+            "entries_format": "tsv",
+            "source_lang": "en",
+            "target_lang": "de",
+          },
+        ],
+        "name": "Terms",
+      },
+      "method": "POST",
+      "path": "/v3/glossaries",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "id": "glossary-1",
+  "name": "Terms",
+  "dictionaries": [
+    {
+      "sourceLangCode": "en",
+      "targetLangCode": "de",
+      "entryCount": 2
+    }
+  ],
+  "creationTime": "2026-01-02T03:04:05.000Z"
+}",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > rephrase-text with a style 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "target_lang": "en-US",
+        "text": [
+          "Hello",
+          "World",
+        ],
+        "writing_style": "business",
+      },
+      "method": "POST",
+      "path": "/v2/write/rephrase",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "Hello there",
+    "Hi world",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > rephrase-text with a tone 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "target_lang": "en-US",
+        "text": [
+          "Hello",
+          "World",
+        ],
+        "tone": "friendly",
+      },
+      "method": "POST",
+      "path": "/v2/write/rephrase",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "Hello there",
+    "Hi world",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > replace-glossary-dictionary from csv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "entries": "cloud,Wolke",
+        "entries_format": "csv",
+        "source_lang": "en",
+        "target_lang": "de",
+      },
+      "method": "PUT",
+      "path": "/v3/glossaries/glossary-1/dictionaries",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "sourceLangCode": "en",
+  "targetLangCode": "de",
+  "entryCount": 1
+}",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > replace-glossary-dictionary from tsv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "entries": "cloud	Wolke",
+        "entries_format": "tsv",
+        "source_lang": "en",
+        "target_lang": "de",
+      },
+      "method": "PUT",
+      "path": "/v3/glossaries/glossary-1/dictionaries",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "sourceLangCode": "en",
+  "targetLangCode": "de",
+  "entryCount": 1
+}",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > update-glossary-entries from csv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "dictionaries": [
+          {
+            "entries": "cloud,Wolke",
+            "entries_format": "csv",
+            "source_lang": "en",
+            "target_lang": "de",
+          },
+        ],
+      },
+      "method": "PATCH",
+      "path": "/v3/glossaries/glossary-1",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "id": "glossary-1",
+  "name": "Terms",
+  "dictionaries": [
+    {
+      "sourceLangCode": "en",
+      "targetLangCode": "de",
+      "entryCount": 2
+    }
+  ],
+  "creationTime": "2026-01-02T03:04:05.000Z"
+}",
+  ],
+}
+`;
+
+exports[`every tool through the real deepl-node client > update-glossary-entries from tsv 1`] = `
+{
+  "isError": false,
+  "requests": [
+    {
+      "body": {
+        "dictionaries": [
+          {
+            "entries": "cloud	Wolke",
+            "entries_format": "tsv",
+            "source_lang": "en",
+            "target_lang": "de",
+          },
+        ],
+      },
+      "method": "PATCH",
+      "path": "/v3/glossaries/glossary-1",
+      "query": {},
+    },
+  ],
+  "texts": [
+    "{
+  "id": "glossary-1",
+  "name": "Terms",
+  "dictionaries": [
+    {
+      "sourceLangCode": "en",
+      "targetLangCode": "de",
+      "entryCount": 2
+    }
+  ],
+  "creationTime": "2026-01-02T03:04:05.000Z"
+}",
+  ],
+}
+`;
