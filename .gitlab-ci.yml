@@ -2,3 +2,17 @@
 include:
   - project: "${CI_PROJECT_NAMESPACE}/oss-ci-lib"
     file: "/${CI_PROJECT_NAME}/.gitlab-ci.yml"
+
+# Runs the server as users install it (production dependencies only) on the oldest Node.js
+# that `engines` in package.json supports and on the current release, because every other
+# job uses one fixed Node.js version. Keep the first entry in step with `engines`.
+smoke:
+  stage: test
+  needs: []
+  image: node:${NODE_VERSION}-alpine
+  parallel:
+    matrix:
+      - NODE_VERSION: ["18", "current"]
+  script:
+    - npm ci --omit=dev
+    - npm run smoke
