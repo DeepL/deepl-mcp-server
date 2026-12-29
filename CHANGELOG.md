@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/DeepL/deepl-mcp-server/compare/v1.3.16...v1.4.0) (2026-12-29)
+
+### Added
+
+* add glossary write tools ([e23f91d](https://github.com/DeepL/deepl-mcp-server/commit/e23f91d2ffd89e16bf4b96e789caf407aab3ce45))
+
+### Fixed
+
+* **deps:** update dependency @modelcontextprotocol/sdk to v1.32.3 ([8718f42](https://github.com/DeepL/deepl-mcp-server/commit/8718f42c7e25291db94533494be6820f75e50467))
+* **deps:** update vulnerable production dependencies ([0aee5f8](https://github.com/DeepL/deepl-mcp-server/commit/0aee5f8603417eee6bcde25ceecbb8ac44b88da6))
+* **gitar:** Match the approval criteria to what Gitar can check ([08bee8b](https://github.com/DeepL/deepl-mcp-server/commit/08bee8b2efe800d62b73d3514772beec77fb62ce))
+
 ## [1.3.16](https://github.com/DeepL/deepl-mcp-server/compare/v1.3.15...v1.3.16) (2026-11-16)
 
 ### Fixed
