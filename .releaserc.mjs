@@ -4,6 +4,8 @@ const publicRepositoryUrl = "https://github.com/DeepL/deepl-mcp-server";
 export default {
   branches: ["main"],
   repositoryUrl: gitlabProjectUrl ? `${gitlabProjectUrl}.git` : undefined,
+  // The release job runs semantic-release from a CI image that already ships these plugins and
+  // the conventionalcommits preset, so they are deliberately not in devDependencies.
   plugins: [
     [
       "@semantic-release/commit-analyzer",

@@ -17,18 +17,6 @@ smoke:
     - npm ci --omit=dev
     - npm run smoke
 
-# The release job only runs on the default branch, so a merge request cannot show whether
-# the release tooling in devDependencies still supports the Node.js that job uses. This
-# fails when a dependency's `engines` excludes it.
-release-node:
-  stage: check
-  needs: []
-  image: node:${RELEASE_NODE_MAJOR}-alpine
-  variables:
-    RELEASE_NODE_MAJOR: !reference [release, variables, RELEASE_NODE_MAJOR]
-  script:
-    - npm ci --engine-strict --ignore-scripts
-
 # Type-checks src against the JSDoc types and deepl-node's type definitions, so a dependency
 # update that changes a signature this server calls fails before it is merged.
 typecheck:

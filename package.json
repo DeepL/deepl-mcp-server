@@ -48,11 +48,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@semantic-release/changelog": "7.0.0",
-    "@semantic-release/git": "11.0.1",
-    "@semantic-release/gitlab": "13.3.5",
     "@types/node": "26.6.12",
-    "conventional-changelog-conventionalcommits": "9.3.1",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.1",
