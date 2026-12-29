@@ -96,6 +96,7 @@ Notes:
 - Translating with a glossary requires an explicit `sourceLangCode`.
 - `formality` accepts `less`, `more`, `default`, `prefer_less`, and `prefer_more`. The `prefer_*` values fall back to the default when the target language has no formality support.
 - `translate-document` reads and writes files on the machine running the server. Without `outputFile`, the output path is derived from the input by appending the target language code, for example `report_de.pdf`. With `outputFormat`, the derived path uses that extension instead.
+- `list-style-rules` returns one page. `page` is zero-based and `pageSize` accepts integers from 1 to 10. Request the next page to retrieve more rules.
 - Style rules and custom instructions are read-only here. Create and edit them in your DeepL account.
 
 ## License
