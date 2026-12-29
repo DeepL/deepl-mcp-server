@@ -1,3 +1,9 @@
+## [1.4.1](https://github.com/DeepL/deepl-mcp-server/compare/v1.4.0...v1.4.1) (2026-12-29)
+
+### Fixed
+
+* **deps:** update deepl-node to v2 and keep the tools' requests and output unchanged ([e170ca5](https://github.com/DeepL/deepl-mcp-server/commit/e170ca5885b3b27284af74431295aa4186881b67))
+
 ## [1.4.0](https://github.com/DeepL/deepl-mcp-server/compare/v1.3.16...v1.4.0) (2026-12-29)
 
 ### Added
