@@ -48,6 +48,13 @@
       autoApprove: false,
     },
     {
+      description: "deepl-node is the core of this server and its majors change behaviour that tests may miss, so a human decides",
+      matchPackageNames: ["deepl-node"],
+      matchUpdateTypes: ["major"],
+      automerge: false,
+      autoApprove: false,
+    },
+    {
       description: "Never pull in a runtime dependency release that needs a newer Node.js than the engines floor",
       matchDepTypes: ["dependencies"],
       constraintsFiltering: "strict",
