@@ -581,6 +581,29 @@ describe("every tool through the real deepl-node client", () => {
     `);
   });
 
+  it("get-glossary-info for an unknown glossary", async () => {
+    routes["GET /v3/glossaries/glossary-1"] = () => ({
+      status: 404,
+      body: { message: "Glossary not found" },
+    });
+    expect(await call("get-glossary-info", { glossaryId: "glossary-1" })).toMatchInlineSnapshot(`
+      {
+        "isError": true,
+        "requests": [
+          {
+            "body": {},
+            "method": "GET",
+            "path": "/v3/glossaries/glossary-1",
+            "query": {},
+          },
+        ],
+        "texts": [
+          "Failed to get glossary: Glossary not found, message: Glossary not found",
+        ],
+      }
+    `);
+  });
+
   it("get-glossary-dictionary-entries", async () => {
     routes["GET /v3/glossaries/glossary-1/entries"] = () => ({
       body: {

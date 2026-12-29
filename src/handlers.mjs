@@ -1,4 +1,4 @@
-import { GlossaryEntries } from "deepl-node";
+import { GlossaryEntries, NotFoundError } from "deepl-node";
 import { LanguageCache } from "./languages.mjs";
 import { mcpContentifyText, standardizeLangCase } from "./content.mjs";
 import { writingStyles, writingTones } from "./writing.mjs";
@@ -79,7 +79,10 @@ export function createHandlers(deeplClient) {
     }
 
     try {
-      const result = await deeplClient.rephraseText(text, targetLangCode ?? null, style, tone);
+      const result = await deeplClient.rephraseText(text, targetLangCode || null, {
+        writingStyle: style,
+        tone,
+      });
       const rephrasings = /** @type {import('deepl-node').WriteResult[]} */ (
         Array.isArray(result) ? result : [result]
       );
@@ -128,12 +131,12 @@ export function createHandlers(deeplClient) {
       if (glossaryId) {
         options.glossary = glossaryId;
       }
-      // The client library ignores styleRule for documents, so both extras go via extra parameters
-      const extraRequestParameters = {};
-      if (styleId) extraRequestParameters.style_id = styleId;
-      if (outputFormat) extraRequestParameters.output_format = outputFormat;
-      if (Object.keys(extraRequestParameters).length > 0) {
-        options.extraRequestParameters = extraRequestParameters;
+      // Sent as extra body parameters, which keeps the request identical to earlier versions
+      const extraBodyParameters = {};
+      if (styleId) extraBodyParameters.style_id = styleId;
+      if (outputFormat) extraBodyParameters.output_format = outputFormat;
+      if (Object.keys(extraBodyParameters).length > 0) {
+        options.extraBodyParameters = extraBodyParameters;
       }
 
       const result = await deeplClient.translateDocument(
@@ -169,7 +172,9 @@ export function createHandlers(deeplClient) {
 
       return mcpContentifyText(results);
     } catch (error) {
-      throw new Error(`Failed to list glossaries: ${error.message}`, { cause: error });
+      throw new Error(`Failed to list glossaries: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -178,7 +183,7 @@ export function createHandlers(deeplClient) {
       const glossary = await deeplClient.getMultilingualGlossary(glossaryId);
       return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
     } catch (error) {
-      throw new Error(`Failed to get glossary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to get glossary: ${glossaryErrorMessage(error)}`, { cause: error });
     }
   }
 
@@ -208,7 +213,7 @@ export function createHandlers(deeplClient) {
 
       return mcpContentifyText(results);
     } catch (error) {
-      throw new Error(`Failed to get glossary dictionary entries: ${error.message}`, {
+      throw new Error(`Failed to get glossary dictionary entries: ${glossaryErrorMessage(error)}`, {
         cause: error,
       });
     }
@@ -232,7 +237,9 @@ export function createHandlers(deeplClient) {
             ]);
       return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
     } catch (error) {
-      throw new Error(`Failed to create glossary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to create glossary: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -241,7 +248,9 @@ export function createHandlers(deeplClient) {
       const glossary = await deeplClient.updateMultilingualGlossaryName(glossaryId, name);
       return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
     } catch (error) {
-      throw new Error(`Failed to rename glossary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to rename glossary: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -269,7 +278,9 @@ export function createHandlers(deeplClient) {
             );
       return mcpContentifyText(JSON.stringify(glossaryInfo(glossary), null, 2));
     } catch (error) {
-      throw new Error(`Failed to update glossary entries: ${error.message}`, { cause: error });
+      throw new Error(`Failed to update glossary entries: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -297,7 +308,9 @@ export function createHandlers(deeplClient) {
             );
       return mcpContentifyText(JSON.stringify(dictionary, null, 2));
     } catch (error) {
-      throw new Error(`Failed to replace glossary dictionary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to replace glossary dictionary: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -308,7 +321,9 @@ export function createHandlers(deeplClient) {
       await deeplClient.deleteMultilingualGlossaryDictionary(glossaryId, source, target);
       return mcpContentifyText(`Deleted the ${source} → ${target} dictionary of ${glossaryId}`);
     } catch (error) {
-      throw new Error(`Failed to delete glossary dictionary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to delete glossary dictionary: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -317,7 +332,9 @@ export function createHandlers(deeplClient) {
       await deeplClient.deleteMultilingualGlossary(glossaryId);
       return mcpContentifyText(`Deleted glossary ${glossaryId}`);
     } catch (error) {
-      throw new Error(`Failed to delete glossary: ${error.message}`, { cause: error });
+      throw new Error(`Failed to delete glossary: ${glossaryErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 
@@ -329,7 +346,9 @@ export function createHandlers(deeplClient) {
         return mcpContentifyText("No style rules found");
       }
 
-      return mcpContentifyText(styleRules.map((styleRule) => JSON.stringify(styleRule, null, 2)));
+      return mcpContentifyText(
+        styleRules.map((styleRule) => JSON.stringify(styleRuleInfo(styleRule), null, 2)),
+      );
     } catch (error) {
       throw new Error(`Failed to list style rules: ${error.message}`, { cause: error });
     }
@@ -338,7 +357,7 @@ export function createHandlers(deeplClient) {
   async function getStyleRule({ styleId }) {
     try {
       const styleRule = await deeplClient.getStyleRule(styleId);
-      return mcpContentifyText(JSON.stringify(styleRule, null, 2));
+      return mcpContentifyText(JSON.stringify(styleRuleInfo(styleRule), null, 2));
     } catch (error) {
       throw new Error(`Failed to get style rule: ${error.message}`, { cause: error });
     }
@@ -407,4 +426,40 @@ function glossaryInfo(glossary) {
     dictionaries: glossary.dictionaries,
     creationTime: glossary.creationTime,
   };
+}
+
+// deepl-node 1 reported the configured rules of a style rule under these camelCase names, in
+// this order, and dropped other categories. Kept so that the tool output does not change.
+const configuredRuleCategories = [
+  ["datesAndTimes", "dates_and_times"],
+  ["formatting", "formatting"],
+  ["numbers", "numbers"],
+  ["punctuation", "punctuation"],
+  ["spellingAndGrammar", "spelling_and_grammar"],
+  ["styleAndTone", "style_and_tone"],
+  ["vocabulary", "vocabulary"],
+];
+
+/** @param {import('deepl-node').StyleRuleInfo} styleRule */
+function styleRuleInfo(styleRule) {
+  const rules = styleRule.configuredRules;
+  if (!rules) return { ...styleRule, configuredRules: undefined };
+  return {
+    ...styleRule,
+    configuredRules: Object.fromEntries(
+      configuredRuleCategories.map(([name, apiName]) => [name, rules[apiName] ?? undefined]),
+    ),
+  };
+}
+
+/**
+ * deepl-node 1 had a GlossaryNotFoundError whose message starts with "Glossary not found"; 2
+ * reports a plain NotFoundError. Kept so that the tool output does not change.
+ * @param {Error} error
+ */
+function glossaryErrorMessage(error) {
+  if (error instanceof NotFoundError && error.message.startsWith("Not found")) {
+    return `Glossary not found${error.message.slice("Not found".length)}`;
+  }
+  return error.message;
 }

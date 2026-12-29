@@ -154,7 +154,7 @@ describe("translateDocument", () => {
     });
   });
 
-  it("uses the output format for the extension and the extra request parameters", async () => {
+  it("uses the output format for the extension and the extra body parameters", async () => {
     const client = createClient();
     const handlers = createHandlers(client);
 
@@ -167,7 +167,7 @@ describe("translateDocument", () => {
 
     const [, outputFile, , , options] = client.translateDocument.mock.calls[0];
     expect(outputFile).toBe("/docs/report_de.pdf");
-    expect(options.extraRequestParameters).toEqual({ style_id: "style-1", output_format: "pdf" });
+    expect(options.extraBodyParameters).toEqual({ style_id: "style-1", output_format: "pdf" });
   });
 
   it("keeps an explicitly given output file", async () => {
@@ -196,7 +196,10 @@ describe("rephraseText", () => {
       tone: "friendly",
     });
 
-    expect(client.rephraseText).toHaveBeenCalledWith("Hello", "en-US", "academic", "friendly");
+    expect(client.rephraseText).toHaveBeenCalledWith("Hello", "en-US", {
+      writingStyle: "academic",
+      tone: "friendly",
+    });
     expect(result.content).toEqual([{ type: "text", text: "Hello there" }]);
   });
 
@@ -206,7 +209,10 @@ describe("rephraseText", () => {
 
     await handlers.rephraseText({ text: "Hello" });
 
-    expect(client.rephraseText).toHaveBeenCalledWith("Hello", null, undefined, undefined);
+    expect(client.rephraseText).toHaveBeenCalledWith("Hello", null, {
+      writingStyle: undefined,
+      tone: undefined,
+    });
     expect(client.getTargetLanguages).not.toHaveBeenCalled();
   });
 });
