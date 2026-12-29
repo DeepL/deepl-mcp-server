@@ -28,3 +28,11 @@ release-node:
     RELEASE_NODE_MAJOR: !reference [release, variables, RELEASE_NODE_MAJOR]
   script:
     - npm ci --engine-strict --ignore-scripts
+
+# Type-checks src against the JSDoc types and deepl-node's type definitions, so a dependency
+# update that changes a signature this server calls fails before it is merged.
+typecheck:
+  extends: .node
+  stage: check
+  script:
+    - npm run typecheck

@@ -21,7 +21,8 @@
     "format:fix": "prettier --write .",
     "audit": "npm audit --omit=dev --audit-level=critical && (npm audit || echo 'Suppressing npm audit failures for dev dependencies')",
     "test": "vitest run",
-    "smoke": "node test/smoke.mjs"
+    "smoke": "node test/smoke.mjs",
+    "typecheck": "tsc --noEmit --strict false --allowJs --checkJs --module nodenext --target es2023 --skipLibCheck --types node src/*.mjs"
   },
   "repository": {
     "type": "git",
@@ -50,11 +51,13 @@
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/git": "11.0.1",
     "@semantic-release/gitlab": "13.3.5",
+    "@types/node": "20.19.43",
     "conventional-changelog-conventionalcommits": "9.3.1",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.1",
     "prettier": "3.10.3",
+    "typescript": "7.1.2",
     "vitest": "4.1.12"
   }
 }

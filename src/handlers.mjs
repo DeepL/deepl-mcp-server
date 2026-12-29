@@ -3,6 +3,7 @@ import { LanguageCache } from "./languages.mjs";
 import { mcpContentifyText, standardizeLangCase } from "./content.mjs";
 import { writingStyles, writingTones } from "./writing.mjs";
 
+/** @param {import("deepl-node").DeepLClient} deeplClient */
 export function createHandlers(deeplClient) {
   const languages = new LanguageCache(deeplClient);
 
